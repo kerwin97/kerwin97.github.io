@@ -19,6 +19,7 @@ export interface Project {
   period: string;
   bullets: string[];
   tags: string[];
+  link?: { url: string; label: string };
 }
 
 export interface Education {
@@ -112,6 +113,29 @@ export const skills: SkillGroup[] = [
 
 export const projects: Project[] = [
   {
+    name: "ParkCheap",
+    context: "Personal Project",
+    period: "Nov 2026",
+    bullets: [
+      "Built a web app that finds the cheapest car park near a destination in Singapore, priced for the user's exact arrival and departure times across 3,113 car parks.",
+      "Ingested government and official car park data into SQLite with an R*Tree spatial index, and wrote a parser that turns free-text rate boards into weekly pricing rules.",
+      "Shows live HDB lot availability on a MapLibre map, with an itemised receipt explaining every price.",
+    ],
+    tags: ["Node.js", "Express", "SQLite", "MapLibre"],
+    link: { url: "https://parkcheap.vercel.app/", label: "Live site" },
+  },
+  {
+    name: "GeoCenter",
+    context: "Personal Project",
+    period: "Oct 2026",
+    bullets: [
+      "Built a React app that finds the geographical midpoint between multiple locations, so groups can pick a fair place to meet.",
+      "Used Google Places autocomplete for search, and 3D vector averaging so the centre stays accurate across the antimeridian.",
+    ],
+    tags: ["React", "Vite", "Google Maps API", "Vitest"],
+    link: { url: "https://midwhere.vercel.app/", label: "Live site" },
+  },
+  {
     name: "Space Together",
     context: "Hack&Roll Hackathon",
     period: "May 2021",
@@ -120,6 +144,7 @@ export const projects: Project[] = [
       "Intended to encourage and make safe distancing fun during COVID-19.",
     ],
     tags: ["Swift", "CoreBluetooth", "BlueTrace"],
+    link: { url: "https://github.com/kerwin97/SpaceTogether", label: "GitHub" },
   },
   {
     name: "NapMap",

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { FolderGit2 } from "lucide-react";
+import { ArrowUpRight, ChevronDown, FolderGit2 } from "lucide-react";
 import { projects } from "../../data/resume";
 import { Badge } from "../ui/Badge";
 import { SectionTitle } from "../ui/SectionTitle";
@@ -8,25 +8,10 @@ import { SectionTitle } from "../ui/SectionTitle";
 // Vertical scroll distance spent on each card's horizontal slide.
 const SCROLL_PER_CARD_VH = 75;
 
-const ART = [
-  "bg-emerald-500 text-zinc-950",
-  "bg-zinc-100 text-zinc-950",
-  "bg-zinc-800 text-emerald-400",
-];
-
-const initials = (name: string) =>
-  name
-    .split(/(?=[A-Z])|\s+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-
 function ProjectCard({ project, i }: { project: (typeof projects)[0]; i: number }) {
   return (
-    <article className="shrink-0 w-[min(85vw,820px)] min-h-[400px] h-[min(62vh,520px)] grid md:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 snap-center">
-      <div className="p-7 md:p-10 flex flex-col">
+    <article className="shrink-0 w-[min(85vw,560px)] flex flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 snap-center">
+      <div className="p-7 md:p-10 flex flex-col flex-1">
         <p className="font-mono text-xs uppercase tracking-widest text-zinc-500">
           {String(i + 1).padStart(2, "0")} / {String(projects.length).padStart(2, "0")} · {project.context} · {project.period}
         </p>
@@ -39,19 +24,23 @@ function ProjectCard({ project, i }: { project: (typeof projects)[0]; i: number 
             </li>
           ))}
         </ul>
-        <div className="flex flex-wrap gap-1.5 pt-5 mt-6 border-t border-zinc-800">
+        <div className="flex flex-wrap items-center gap-1.5 pt-5 mt-6 border-t border-zinc-800">
           {project.tags.map((tag) => (
             <Badge key={tag} variant="outline">
               {tag}
             </Badge>
           ))}
+          {project.link && (
+            <a
+              href={project.link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-emerald-400 hover:underline"
+            >
+              {project.link.label} <ArrowUpRight size={14} />
+            </a>
+          )}
         </div>
-      </div>
-      <div
-        aria-hidden="true"
-        className={`hidden md:grid place-items-center text-[9rem] font-bold leading-none tracking-tighter select-none ${ART[i % ART.length]}`}
-      >
-        {initials(project.name)}
       </div>
     </article>
   );
@@ -64,6 +53,7 @@ export function Projects() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const cueRef = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -79,22 +69,60 @@ export function Projects() {
       const distance = track.scrollWidth - window.innerWidth;
       track.style.transform = `translate3d(${-progress * Math.max(0, distance)}px, 0, 0)`;
       if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`;
+      if (cueRef.current) cueRef.current.style.opacity = progress > 0.95 ? "0" : "1";
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
+    // People naturally swipe sideways at a horizontal track, so turn sideways gestures into page scroll.
+    const pinned = () => {
+      const section = sectionRef.current;
+      if (!section) return false;
+      const r = section.getBoundingClientRect();
+      return r.top <= 1 && r.bottom >= window.innerHeight - 1;
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && pinned()) {
+        e.preventDefault();
+        window.scrollBy(0, e.deltaX);
+      }
+    };
+    let touchX = 0;
+    let touchY = 0;
+    let horizontal: boolean | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      touchX = e.touches[0].clientX;
+      touchY = e.touches[0].clientY;
+      horizontal = null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const dx = touchX - e.touches[0].clientX;
+      const dy = touchY - e.touches[0].clientY;
+      if (horizontal === null && Math.abs(dx) + Math.abs(dy) > 8) horizontal = Math.abs(dx) > Math.abs(dy);
+      if (!horizontal || !pinned()) return;
+      e.preventDefault();
+      window.scrollBy(0, dx * 1.5);
+      touchX = e.touches[0].clientX;
+    };
+    const section = sectionRef.current;
     update();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    section?.addEventListener("wheel", onWheel, { passive: false });
+    section?.addEventListener("touchstart", onTouchStart, { passive: true });
+    section?.addEventListener("touchmove", onTouchMove, { passive: false });
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      section?.removeEventListener("wheel", onWheel);
+      section?.removeEventListener("touchstart", onTouchStart);
+      section?.removeEventListener("touchmove", onTouchMove);
     };
   }, [reduceMotion]);
 
   const title = (
-    <div className="max-w-5xl mx-auto px-6">
+    <div className="w-full max-w-5xl mx-auto px-6">
       <SectionTitle>
         <FolderGit2 size={24} className="text-emerald-400" />
         Projects
@@ -132,6 +160,14 @@ export function Projects() {
         <div className="max-w-5xl w-full mx-auto px-6 mt-8">
           <div className="h-px bg-zinc-800">
             <div ref={barRef} className="h-full bg-emerald-400 origin-left" style={{ transform: "scaleX(0)" }} />
+          </div>
+          <div
+            ref={cueRef}
+            aria-hidden="true"
+            className="mt-6 flex flex-col items-center gap-1 text-zinc-500 transition-opacity duration-300"
+          >
+            <span className="font-mono text-xs uppercase tracking-widest text-zinc-400">Scroll to see more</span>
+            <ChevronDown size={26} className="animate-bounce text-emerald-400" />
           </div>
         </div>
       </div>
