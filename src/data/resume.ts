@@ -125,7 +125,7 @@ export const projects: Project[] = [
     link: { url: "https://parkcheap.vercel.app/", label: "Live site" },
   },
   {
-    name: "GeoCenter",
+    name: "MidWhere",
     context: "Personal Project",
     period: "Oct 2026",
     bullets: [
