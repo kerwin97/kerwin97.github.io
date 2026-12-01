@@ -16,6 +16,8 @@ concurrency:
 
 jobs:
   build:
+    # The private kerwin-site mirror runs this too, but only the github.io repo has Pages enabled.
+    if: github.repository == 'kerwin97/kerwin97.github.io'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
